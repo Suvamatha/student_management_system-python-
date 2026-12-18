@@ -51,6 +51,20 @@ class StudentService:
         print("Student registered sucessfully!!")
         print("--------------------")
 
+    def search_student(self, student_id):
+        for existing_student in self.students:
+            if(existing_student.student_id == student_id):
+                print("Student found!!",student_id)
+                return existing_student
+        return None
+    
+    def update_student_email(self,student_id,new_email):
+        student = self.search_student(student_id)
+        if student is None:
+            print("Student not found!!")
+        else:
+            student.email = new_email
+
     def  display_students(self):
         for student in self.students:
             student.show_role()
@@ -76,19 +90,27 @@ def display_user(users):
 def main():
     service = StudentService()
     s1 = Student(1,"Flutter","Suvam","abc@gmail.com")
-    s2 = Student(2,"pyhthon","Ram","ram@gmail.com")
+    s2 = Student(2,"python","Ram","ram@gmail.com")
     s3 = Student(1,"Dart","Ram","Ram@gmail.com")
+    
     service.add_student(s1)
     service.add_student(s2)
     service.add_student(s3)
 
-
+    service.update_student_email(2, "newram@gmail.com")
+    service.update_student_email(99, "x@gmail.com")
+    service.update_student_email(1, "wrongemail")
     service.display_students()
-    # print(s1.email)
-    # s1.email = "new@gmail.com"
-    # t1 = Teacher(101,"Python","Ram","ram@gmail.com")
-    # display_user([s1,t1])
-    # s1.show_role()
+
+    search_id = int(input("Enter the id of the student: "))
+    result = service.search_student(search_id)
+
+    if result is None:
+        print("No student found!")
+
+    else:
+        print("Student found!")
+        result.show_role()
 
 main()
 
