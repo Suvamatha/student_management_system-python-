@@ -1,4 +1,8 @@
 from abc import ABC, abstractmethod
+import json
+import os
+
+FILE = "students.json"
 
 class User(ABC):
     def __init__(self,name,email):
@@ -121,7 +125,28 @@ class StudentService:
         for student in self.students:
             student.show_role()
             print("---------------------")
+        
+    def save_to_file(self):
+        data = []
+        for student in self.students:
+            data.append(student.to_dict())
 
+        with open(FILE,"w") as file:
+            json.dump(data,file, indent=4)
+
+        print("Data Saved!!")
+
+    def load_from_file(self):
+        if not os.path.exists(FILE):
+            return
+
+        with open(FILE, "r") as file:
+            data = json.load(file)
+
+        for item in data:
+            student = Student(item["student_id"], item["courses"], item["name"], item["email"])
+            student.grades = item["grades"]
+            self.students.append(student)
 
 class Teacher(User):
     def __init__(self,teacher_id,subject,name,email):
@@ -141,7 +166,8 @@ def display_user(users):
 
 def main():
    service = StudentService()
-   
+   service.load_from_file()
+
    while True:
     print("\n=====Student Management System ======")
     print("1. Register Student")
@@ -157,6 +183,7 @@ def main():
     choice = input("Enter the choice: ").strip().lower()
 
     if choice == "e":
+        service.save_to_file()
         print("Good Bye")
         break
 
