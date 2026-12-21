@@ -74,6 +74,15 @@ class Student(User):
         else:
             return "F"
 
+    def to_dict(self):
+        return {
+            "student_id": self.student_id,
+            "name": self.name,
+            "email": self._email,
+            "courses": self.courses,
+            "grades": self.grades
+        }
+
 class StudentService:
     def __init__(self):
         self.students = []
@@ -131,41 +140,91 @@ def display_user(users):
             user.show_role()
 
 def main():
-    service = StudentService()
-    s1 = Student(1,["Flutter"],"Suvam","abc@gmail.com")
-    s2 = Student(2,["python"],"Ram","ram@gmail.com")
-    s3 = Student(1,["Dart"],"Ram","Ram@gmail.com")
-    s2.add_grade("python",85)
-    s2.add_grade("Flutter",90)
-    print(s2.grades)
-    print("Average:",s2.get_average())
-    print("Letter grade:", s2.get_letter_grade())
-    # s2.enroll_course("Flutter")
-    # s2.enroll_course("Flutter")
+   service = StudentService()
+   
+   while True:
+    print("\n=====Student Management System ======")
+    print("1. Register Student")
+    print("2. Display all students")
+    print("3. Search student by ID")
+    print("4. Update student email")
+    print("5. Delete student")
+    print("6. Enroll Student in course")
+    print("7. Add grade")
+    print("8. show student result")
+    print("e. Exit")
 
+    choice = input("Enter the choice: ").strip().lower()
+
+    if choice == "e":
+        print("Good Bye")
+        break
+
+    if choice == "1":
+        s_id = int(input("Enter the id of the student: "))
+        s_course = input("Enter the course of the student: ")
+        s_name =input("Enter the name of the student: ")
+        s_email = input("Enter the email of the students: ")
+        s = Student(s_id,[s_course],s_name,s_email)
+        service.add_student(s)
+    
+    elif choice == "2":
+        service.display_students()
+
+    elif choice == "3":
+        s_id = int(input("Enter the id of the student to search: "))
+        result = service.search_student(s_id)
+        if result is None:
+            print("No student found!!")
+        else:
+            result.show_role()
+    
+    elif choice == "4":
+        s_id = int(input("Enter the student id to update the email of that student: "))
+        s_new_email = input("Enter the new E-mail of the student: ")
+        service.update_student_email(s_id,s_new_email)
+    
+    elif choice== "5":
+        s_id = int(input("Enter the id of student to delete!: "))
+        service.delete_student(s_id)
+
+    elif choice == "6":
+        s_id = int(input("Enter the id of the students: "))
+        s_course = input("Enter the course of the student: ")
+        result = service.search_student(s_id)
+
+        if result is None:
+            print("No student found!!")
+        else:
+            result.enroll_course(s_course)
+
+    elif choice == "7":
+        s_id = int(input("Enter the ID of student: "))
+        s_course = input("Enter the name of the course: ")
+        s_grade = int(input("Enter the grade of that course"))
+        result = service.search_student(s_id)
+
+        if result is None:
+            print("No student found!!")
+        else:
+            result.add_grade(s_course,s_grade)
+    
+    elif choice == "8":
+        s_id = int(input("Enter the id of the student: "))
+        result = service.search_student(s_id)
+        if result is None:
+            print("No student found!!")
+        else:
+            print("Name:",result.name)
+            print("Grades:",result.grades)
+            print("Average: ",result.get_average())
+            print("Marks: ",result.get_letter_grade())
+
+
+    else:
+        print("Invalid choice, try again")
 
     
-    # service.add_student(s1)
-    # service.add_student(s2)
-    # service.add_student(s3)
-
-    # service.delete_student(1)
-    # service.delete_student(1)
-
-    # service.update_student_email(2, "newram@gmail.com")
-    # service.update_student_email(99, "x@gmail.com")
-    # service.update_student_email(1, "wrongemail")
-    # service.display_students()
-
-    # search_id = int(input("Enter the id of the student: "))
-    # result = service.search_student(search_id)
-
-    # if result is None:
-    #     print("No student found!")
-
-    # else:
-    #     print("Student found!")
-    #     result.show_role()
 
 main()
 
