@@ -42,6 +42,20 @@ class StudentService:
             self.students.remove(student)
             print("Student remove sucessfully")
             return True
+    def update_student(self, student_id, name, email, courses):
+        student = self.search_student(student_id)
+        if student is None:
+            return False
+
+        student.name = name
+        student.email = email
+        student.courses = courses
+
+        for course in list(student.grades):
+            if course not in courses:
+                del student.grades[course]
+
+        return True
 
     def  display_students(self):
         for student in self.students:

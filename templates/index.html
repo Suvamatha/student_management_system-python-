@@ -22,6 +22,7 @@
         }
 
         * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
 
         body {
             margin: 0;
@@ -53,13 +54,16 @@
             font-size: 1.1rem;
         }
 
-        /* ---------- Add form ---------- */
+        /* ---------- Form ---------- */
         .add {
             margin: 40px 0 48px;
             padding: 24px 0 28px;
             border-top: 2px solid var(--ink);
             border-bottom: 1px solid var(--rule);
+            transition: border-color 0.2s;
         }
+
+        .add.editing { border-top-color: var(--accent); }
 
         .add h2 {
             margin: 0 0 18px;
@@ -70,9 +74,15 @@
 
         .fields {
             display: grid;
-            grid-template-columns: 130px 1fr 1.3fr 1fr auto;
+            grid-template-columns: 130px 1fr 1.3fr 1.2fr auto;
             gap: 16px;
             align-items: end;
+        }
+
+        .buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         label {
@@ -99,6 +109,11 @@
             box-shadow: 0 0 0 3px rgba(36, 71, 245, 0.25);
         }
 
+        input:disabled {
+            background: #E3E8EF;
+            color: var(--muted);
+        }
+
         button { font: inherit; cursor: pointer; }
 
         .primary {
@@ -108,6 +123,7 @@
             background: var(--accent);
             color: #fff;
             font-weight: 600;
+            white-space: nowrap;
             transition: background 0.15s, transform 0.1s;
         }
 
@@ -141,6 +157,8 @@
 
         tbody tr { transition: background 0.15s; }
         tbody tr:hover { background: rgba(22, 33, 58, 0.04); }
+        tbody tr.editing-row,
+        tbody tr.editing-row:hover { background: rgba(36, 71, 245, 0.08); }
 
         .num {
             width: 90px;
@@ -177,6 +195,8 @@
         }
 
         .link-btn:hover { color: var(--danger); }
+        .link-btn.edit:hover { color: var(--accent); }
+        .link-btn.neutral:hover { color: var(--ink); }
 
         .danger-btn {
             padding: 6px 12px;
@@ -228,7 +248,7 @@
         /* ---------- Small screens ---------- */
         @media (max-width: 760px) {
             .fields { grid-template-columns: 1fr 1fr; }
-            .fields .primary { grid-column: 1 / -1; }
+            .fields .buttons { grid-column: 1 / -1; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -241,9 +261,9 @@
         <h1>Class register</h1>
         <p class="count" id="count">Loading students</p>
 
-        <section class="add">
-            <h2>Add a student</h2>
-            <form id="add-form" class="fields" novalidate>
+        <section class="add" id="form-section">
+            <h2 id="form-title">Add a student</h2>
+            <form id="student-form" class="fields" novalidate>
                 <div>
                     <label for="student-id">Student number</label>
                     <input id="student-id" inputmode="numeric" autocomplete="off">
@@ -257,10 +277,13 @@
                     <input id="email" type="email" autocomplete="off">
                 </div>
                 <div>
-                    <label for="course">First course</label>
-                    <input id="course" autocomplete="off">
+                    <label for="courses">Courses, separated by commas</label>
+                    <input id="courses" autocomplete="off">
                 </div>
-                <button class="primary" type="submit">Add student</button>
+                <div class="buttons">
+                    <button class="primary" type="submit" id="submit-btn">Add student</button>
+                    <button class="link-btn neutral" type="button" id="cancel-btn" hidden>Cancel</button>
+                </div>
             </form>
         </section>
 
@@ -286,7 +309,19 @@
         const tbody = document.getElementById("student-table");
         const countEl = document.getElementById("count");
         const toastEl = document.getElementById("toast");
+        const form = document.getElementById("student-form");
+        const formSection = document.getElementById("form-section");
+        const formTitle = document.getElementById("form-title");
+        const submitBtn = document.getElementById("submit-btn");
+        const cancelBtn = document.getElementById("cancel-btn");
+        const idInput = document.getElementById("student-id");
+        const nameInput = document.getElementById("name");
+        const emailInput = document.getElementById("email");
+        const coursesInput = document.getElementById("courses");
+
+        let current = [];
         let freshId = null;
+        let editingId = null;
         let toastTimer;
 
         function toast(message, isError) {
@@ -298,6 +333,10 @@
             }, 3200);
         }
 
+        function serverDown() {
+            toast("Can't reach the server. Check that api.py is running.", true);
+        }
+
         function cell(text, className) {
             const td = document.createElement("td");
             if (className) td.className = className;
@@ -305,35 +344,68 @@
             return td;
         }
 
+        function button(text, className, onClick) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = className;
+            b.textContent = text;
+            b.addEventListener("click", onClick);
+            return b;
+        }
+
+        /* ---------- Edit mode ---------- */
+        function resetForm() {
+            editingId = null;
+            form.reset();
+            idInput.disabled = false;
+            formTitle.textContent = "Add a student";
+            submitBtn.textContent = "Add student";
+            cancelBtn.hidden = true;
+            formSection.classList.remove("editing");
+        }
+
+        function startEdit(student) {
+            editingId = student.student_id;
+            idInput.value = student.student_id;
+            idInput.disabled = true;
+            nameInput.value = student.name;
+            emailInput.value = student.email;
+            coursesInput.value = student.courses.join(", ");
+            formTitle.textContent = "Edit student " + student.student_id;
+            submitBtn.textContent = "Save changes";
+            cancelBtn.hidden = false;
+            formSection.classList.add("editing");
+            render(current);
+
+            const smooth = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+            window.scrollTo({ top: 0, behavior: smooth });
+            nameInput.focus();
+        }
+
+        cancelBtn.addEventListener("click", function () {
+            resetForm();
+            render(current);
+        });
+
+        /* ---------- Row actions ---------- */
         function renderActions(td, student, tr) {
             td.textContent = "";
-            const del = document.createElement("button");
-            del.className = "link-btn";
-            del.textContent = "Delete";
-            del.addEventListener("click", function () {
+            td.appendChild(button("Edit", "link-btn edit", function () {
+                startEdit(student);
+            }));
+            td.appendChild(button("Delete", "link-btn", function () {
                 askConfirm(td, student, tr);
-            });
-            td.appendChild(del);
+            }));
         }
 
         function askConfirm(td, student, tr) {
             td.textContent = "";
-
-            const keep = document.createElement("button");
-            keep.className = "link-btn";
-            keep.textContent = "Keep";
-            keep.addEventListener("click", function () {
+            td.appendChild(button("Keep", "link-btn neutral", function () {
                 renderActions(td, student, tr);
-            });
-
-            const confirmBtn = document.createElement("button");
-            confirmBtn.className = "danger-btn";
-            confirmBtn.textContent = "Delete " + student.name;
-            confirmBtn.addEventListener("click", function () {
+            }));
+            const confirmBtn = button("Delete " + student.name, "danger-btn", function () {
                 removeStudent(student.student_id, tr);
             });
-
-            td.appendChild(keep);
             td.appendChild(confirmBtn);
             confirmBtn.focus();
         }
@@ -342,6 +414,7 @@
             fetch("/students/" + id, { method: "DELETE" })
                 .then(function (response) {
                     if (response.ok) {
+                        if (editingId === id) resetForm();
                         tr.classList.add("leaving");
                         setTimeout(loadStudents, 260);
                         toast("Student deleted.");
@@ -351,71 +424,80 @@
                         });
                     }
                 })
-                .catch(function () {
-                    toast("Can't reach the server. Check that api.py is running.", true);
-                });
+                .catch(serverDown);
+        }
+
+        /* ---------- Table ---------- */
+        function render(students) {
+            tbody.textContent = "";
+            countEl.textContent = students.length === 1
+                ? "1 student enrolled"
+                : students.length + " students enrolled";
+
+            if (students.length === 0) {
+                const tr = document.createElement("tr");
+                const td = cell("No students yet. Add the first one above.", "empty");
+                td.colSpan = 5;
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+                return;
+            }
+
+            for (const student of students) {
+                const tr = document.createElement("tr");
+                if (student.student_id === freshId) tr.classList.add("fresh");
+                if (student.student_id === editingId) tr.classList.add("editing-row");
+
+                tr.appendChild(cell(student.student_id, "num"));
+                tr.appendChild(cell(student.name, "name"));
+                tr.appendChild(cell(student.email, "email"));
+
+                const courses = document.createElement("td");
+                for (const course of student.courses) {
+                    const chip = document.createElement("span");
+                    chip.className = "chip";
+                    chip.textContent = course;
+                    courses.appendChild(chip);
+                }
+                tr.appendChild(courses);
+
+                const actions = document.createElement("td");
+                actions.className = "actions";
+                renderActions(actions, student, tr);
+                tr.appendChild(actions);
+
+                tbody.appendChild(tr);
+            }
+            freshId = null;
         }
 
         function loadStudents() {
             return fetch("/students")
                 .then(function (response) { return response.json(); })
                 .then(function (students) {
-                    tbody.textContent = "";
-                    countEl.textContent = students.length === 1
-                        ? "1 student enrolled"
-                        : students.length + " students enrolled";
-
-                    if (students.length === 0) {
-                        const tr = document.createElement("tr");
-                        const td = cell("No students yet. Add the first one above.", "empty");
-                        td.colSpan = 5;
-                        tr.appendChild(td);
-                        tbody.appendChild(tr);
-                        return;
-                    }
-
-                    for (const student of students) {
-                        const tr = document.createElement("tr");
-                        if (student.student_id === freshId) tr.className = "fresh";
-
-                        tr.appendChild(cell(student.student_id, "num"));
-                        tr.appendChild(cell(student.name, "name"));
-                        tr.appendChild(cell(student.email, "email"));
-
-                        const courses = document.createElement("td");
-                        for (const course of student.courses) {
-                            const chip = document.createElement("span");
-                            chip.className = "chip";
-                            chip.textContent = course;
-                            courses.appendChild(chip);
-                        }
-                        tr.appendChild(courses);
-
-                        const actions = document.createElement("td");
-                        actions.className = "actions";
-                        renderActions(actions, student, tr);
-                        tr.appendChild(actions);
-
-                        tbody.appendChild(tr);
-                    }
-                    freshId = null;
+                    current = students;
+                    render(students);
                 })
                 .catch(function () {
                     countEl.textContent = "Can't reach the server. Check that api.py is running.";
                 });
         }
 
-        document.getElementById("add-form").addEventListener("submit", function (event) {
+        /* ---------- Add and edit ---------- */
+        form.addEventListener("submit", function (event) {
             event.preventDefault();
-            const form = event.target;
 
-            const idValue = document.getElementById("student-id").value.trim();
-            const name = document.getElementById("name").value.trim();
-            const email = document.getElementById("email").value.trim();
-            const course = document.getElementById("course").value.trim();
+            const isEditing = editingId !== null;
+            const idValue = isEditing ? String(editingId) : idInput.value.trim();
+            const name = nameInput.value.trim();
+            const email = emailInput.value.trim();
+            const courses = coursesInput.value
+                .split(",")
+                .map(function (c) { return c.trim(); })
+                .filter(function (c, i, all) { return c !== "" && all.indexOf(c) === i; });
 
-            if (!idValue || !name || !email || !course) {
-                toast("Fill in every field to add a student.", true);
+            if (!idValue || !name || !email || courses.length === 0) {
+                toast("Fill in every field to save a student.", true);
                 return;
             }
             if (!Number.isInteger(Number(idValue))) {
@@ -431,30 +513,28 @@
                 student_id: Number(idValue),
                 name: name,
                 email: email,
-                courses: [course]
+                courses: courses
             };
 
-            fetch("/students", {
-                method: "POST",
+            fetch(isEditing ? "/students/" + editingId : "/students", {
+                method: isEditing ? "PUT" : "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(student)
             })
                 .then(function (response) {
                     if (response.ok) {
                         freshId = student.student_id;
-                        form.reset();
-                        document.getElementById("student-id").focus();
+                        resetForm();
+                        idInput.focus();
                         loadStudents();
-                        toast("Student added.");
+                        toast(isEditing ? "Changes saved." : "Student added.");
                     } else {
                         response.json().then(function (data) {
                             toast(data.error, true);
                         });
                     }
                 })
-                .catch(function () {
-                    toast("Can't reach the server. Check that api.py is running.", true);
-                });
+                .catch(serverDown);
         });
 
         loadStudents();
