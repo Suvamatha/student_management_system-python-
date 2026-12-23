@@ -37,5 +37,14 @@ def add_student():
         service.save_to_file()
         return jsonify({"message": "Student registered"}),201
 
+@app.route("/students/<int:student_id>",methods = ["DELETE"])
+def delete_student(student_id):
+    sucess = service.delete_student(student_id)
+    if sucess is False:
+        return jsonify({"error":"Student not found"}),404
+    else:
+        service.save_to_file()
+        return jsonify({"message":"Student deleted"})
+
 if __name__ == "__main__":
     app.run(debug=True)

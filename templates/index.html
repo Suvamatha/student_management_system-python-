@@ -1,64 +1,461 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Student Management System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Class register</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --paper: #F2F4F7;
+            --ink: #16213A;
+            --muted: #5B667A;
+            --rule: #CBD3DE;
+            --accent: #2447F5;
+            --accent-dark: #1A37C9;
+            --mark: #FFE066;
+            --danger: #B3261E;
+            --heading: "Bricolage Grotesque", "Segoe UI", sans-serif;
+            --body: "IBM Plex Sans", "Segoe UI", sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: var(--body);
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .page {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 56px 24px 96px;
+        }
+
+        h1 {
+            margin: 0;
+            font-family: var(--heading);
+            font-weight: 700;
+            font-size: clamp(2.4rem, 6vw, 3.6rem);
+            line-height: 1;
+            letter-spacing: -0.02em;
+        }
+
+        .count {
+            margin: 12px 0 0;
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        /* ---------- Add form ---------- */
+        .add {
+            margin: 40px 0 48px;
+            padding: 24px 0 28px;
+            border-top: 2px solid var(--ink);
+            border-bottom: 1px solid var(--rule);
+        }
+
+        .add h2 {
+            margin: 0 0 18px;
+            font-family: var(--heading);
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+
+        .fields {
+            display: grid;
+            grid-template-columns: 130px 1fr 1.3fr 1fr auto;
+            gap: 16px;
+            align-items: end;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--muted);
+            font-size: 0.875rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #9AA6B8;
+            border-radius: 4px;
+            background: #fff;
+            color: var(--ink);
+            font: inherit;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(36, 71, 245, 0.25);
+        }
+
+        button { font: inherit; cursor: pointer; }
+
+        .primary {
+            padding: 11px 22px;
+            border: 0;
+            border-radius: 4px;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        .primary:hover { background: var(--accent-dark); }
+        .primary:active { transform: translateY(1px); }
+
+        button:focus-visible {
+            outline: 3px solid rgba(36, 71, 245, 0.4);
+            outline-offset: 2px;
+        }
+
+        /* ---------- Ledger table ---------- */
+        .table-wrap { overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th {
+            padding: 0 12px 10px;
+            border-bottom: 2px solid var(--ink);
+            color: var(--muted);
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        td {
+            padding: 16px 12px;
+            border-bottom: 1px solid var(--rule);
+            vertical-align: middle;
+        }
+
+        tbody tr { transition: background 0.15s; }
+        tbody tr:hover { background: rgba(22, 33, 58, 0.04); }
+
+        .num {
+            width: 90px;
+            font-family: var(--heading);
+            font-size: 1.3rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--muted);
+        }
+
+        .name { font-weight: 600; }
+        .email { color: var(--muted); }
+
+        .chip {
+            display: inline-block;
+            margin: 0 6px 4px 0;
+            padding: 2px 10px;
+            border: 1px solid var(--rule);
+            border-radius: 999px;
+            background: #fff;
+            font-size: 0.875rem;
+        }
+
+        .actions { text-align: right; white-space: nowrap; }
+
+        .link-btn {
+            padding: 6px 10px;
+            border: 0;
+            background: none;
+            color: var(--muted);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            transition: color 0.15s;
+        }
+
+        .link-btn:hover { color: var(--danger); }
+
+        .danger-btn {
+            padding: 6px 12px;
+            border: 0;
+            border-radius: 4px;
+            background: var(--danger);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .empty {
+            padding: 56px 12px;
+            color: var(--muted);
+            text-align: left;
+        }
+
+        /* ---------- Motion that answers an action ---------- */
+        @keyframes mark {
+            from { background: var(--mark); }
+            to { background: transparent; }
+        }
+
+        .fresh { animation: mark 1.8s ease-out; }
+
+        .leaving {
+            opacity: 0;
+            transform: translateX(-14px);
+            transition: opacity 0.25s ease-in, transform 0.25s ease-in;
+        }
+
+        /* ---------- Toast ---------- */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 16px);
+            padding: 12px 20px;
+            border-radius: 4px;
+            background: var(--ink);
+            color: #fff;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .toast.show { opacity: 1; transform: translate(-50%, 0); }
+        .toast.error { background: var(--danger); }
+
+        /* ---------- Small screens ---------- */
+        @media (max-width: 760px) {
+            .fields { grid-template-columns: 1fr 1fr; }
+            .fields .primary { grid-column: 1 / -1; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { animation: none !important; transition: none !important; }
+        }
+    </style>
 </head>
 <body>
-    <h1>Students</h1>
+    <main class="page">
+        <h1>Class register</h1>
+        <p class="count" id="count">Loading students</p>
 
-    <h2>Register a student</h2>
-    <input id="student-id" placeholder="ID (number)">
-    <input id="name" placeholder="Name">
-    <input id="email" placeholder="Email">
-    <input id="course" placeholder="First course">
-    <button onclick="addStudent()">Register</button>
+        <section class="add">
+            <h2>Add a student</h2>
+            <form id="add-form" class="fields" novalidate>
+                <div>
+                    <label for="student-id">Student number</label>
+                    <input id="student-id" inputmode="numeric" autocomplete="off">
+                </div>
+                <div>
+                    <label for="name">Name</label>
+                    <input id="name" autocomplete="off">
+                </div>
+                <div>
+                    <label for="email">Email</label>
+                    <input id="email" type="email" autocomplete="off">
+                </div>
+                <div>
+                    <label for="course">First course</label>
+                    <input id="course" autocomplete="off">
+                </div>
+                <button class="primary" type="submit">Add student</button>
+            </form>
+        </section>
 
-    <h2>All students</h2>
-    <table border="1" cellpadding="8">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-            </tr>
-        </thead>
-        <tbody id="student-table"></tbody>
-    </table>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Courses</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="student-table"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
-        function loadStudents() {
-            fetch("/students")
-                .then(response => response.json())
-                .then(students => {
-                    const table = document.getElementById("student-table");
-                    table.innerHTML = "";
-                    for (const student of students) {
-                        table.innerHTML += "<tr><td>" + student.student_id + "</td><td>" + student.name + "</td><td>" + student.email + "</td></tr>";
+        const tbody = document.getElementById("student-table");
+        const countEl = document.getElementById("count");
+        const toastEl = document.getElementById("toast");
+        let freshId = null;
+        let toastTimer;
+
+        function toast(message, isError) {
+            toastEl.textContent = message;
+            toastEl.className = "toast show" + (isError ? " error" : "");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                toastEl.className = "toast";
+            }, 3200);
+        }
+
+        function cell(text, className) {
+            const td = document.createElement("td");
+            if (className) td.className = className;
+            td.textContent = text;
+            return td;
+        }
+
+        function renderActions(td, student, tr) {
+            td.textContent = "";
+            const del = document.createElement("button");
+            del.className = "link-btn";
+            del.textContent = "Delete";
+            del.addEventListener("click", function () {
+                askConfirm(td, student, tr);
+            });
+            td.appendChild(del);
+        }
+
+        function askConfirm(td, student, tr) {
+            td.textContent = "";
+
+            const keep = document.createElement("button");
+            keep.className = "link-btn";
+            keep.textContent = "Keep";
+            keep.addEventListener("click", function () {
+                renderActions(td, student, tr);
+            });
+
+            const confirmBtn = document.createElement("button");
+            confirmBtn.className = "danger-btn";
+            confirmBtn.textContent = "Delete " + student.name;
+            confirmBtn.addEventListener("click", function () {
+                removeStudent(student.student_id, tr);
+            });
+
+            td.appendChild(keep);
+            td.appendChild(confirmBtn);
+            confirmBtn.focus();
+        }
+
+        function removeStudent(id, tr) {
+            fetch("/students/" + id, { method: "DELETE" })
+                .then(function (response) {
+                    if (response.ok) {
+                        tr.classList.add("leaving");
+                        setTimeout(loadStudents, 260);
+                        toast("Student deleted.");
+                    } else {
+                        response.json().then(function (data) {
+                            toast(data.error, true);
+                        });
                     }
+                })
+                .catch(function () {
+                    toast("Can't reach the server. Check that api.py is running.", true);
                 });
         }
 
-                function addStudent() {
+        function loadStudents() {
+            return fetch("/students")
+                .then(function (response) { return response.json(); })
+                .then(function (students) {
+                    tbody.textContent = "";
+                    countEl.textContent = students.length === 1
+                        ? "1 student enrolled"
+                        : students.length + " students enrolled";
+
+                    if (students.length === 0) {
+                        const tr = document.createElement("tr");
+                        const td = cell("No students yet. Add the first one above.", "empty");
+                        td.colSpan = 5;
+                        tr.appendChild(td);
+                        tbody.appendChild(tr);
+                        return;
+                    }
+
+                    for (const student of students) {
+                        const tr = document.createElement("tr");
+                        if (student.student_id === freshId) tr.className = "fresh";
+
+                        tr.appendChild(cell(student.student_id, "num"));
+                        tr.appendChild(cell(student.name, "name"));
+                        tr.appendChild(cell(student.email, "email"));
+
+                        const courses = document.createElement("td");
+                        for (const course of student.courses) {
+                            const chip = document.createElement("span");
+                            chip.className = "chip";
+                            chip.textContent = course;
+                            courses.appendChild(chip);
+                        }
+                        tr.appendChild(courses);
+
+                        const actions = document.createElement("td");
+                        actions.className = "actions";
+                        renderActions(actions, student, tr);
+                        tr.appendChild(actions);
+
+                        tbody.appendChild(tr);
+                    }
+                    freshId = null;
+                })
+                .catch(function () {
+                    countEl.textContent = "Can't reach the server. Check that api.py is running.";
+                });
+        }
+
+        document.getElementById("add-form").addEventListener("submit", function (event) {
+            event.preventDefault();
+            const form = event.target;
+
+            const idValue = document.getElementById("student-id").value.trim();
+            const name = document.getElementById("name").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const course = document.getElementById("course").value.trim();
+
+            if (!idValue || !name || !email || !course) {
+                toast("Fill in every field to add a student.", true);
+                return;
+            }
+            if (!Number.isInteger(Number(idValue))) {
+                toast("The student number must be a whole number.", true);
+                return;
+            }
+            if (!email.includes("@") || !email.includes(".")) {
+                toast("Enter a valid email address.", true);
+                return;
+            }
+
             const student = {
-                student_id: Number(document.getElementById("student-id").value),
-                name: document.getElementById("name").value,
-                email: document.getElementById("email").value,
-                courses: [document.getElementById("course").value]
+                student_id: Number(idValue),
+                name: name,
+                email: email,
+                courses: [course]
             };
 
             fetch("/students", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(student)
-            }).then(response => {
-                if (response.ok) {
-                    loadStudents();
-                } else {
-                    response.json().then(data => alert(data.error));
-                }
-            });
-        }
+            })
+                .then(function (response) {
+                    if (response.ok) {
+                        freshId = student.student_id;
+                        form.reset();
+                        document.getElementById("student-id").focus();
+                        loadStudents();
+                        toast("Student added.");
+                    } else {
+                        response.json().then(function (data) {
+                            toast(data.error, true);
+                        });
+                    }
+                })
+                .catch(function () {
+                    toast("Can't reach the server. Check that api.py is running.", true);
+                });
+        });
 
         loadStudents();
     </script>

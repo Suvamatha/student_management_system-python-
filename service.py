@@ -37,9 +37,11 @@ class StudentService:
         student = self.search_student(student_id)
         if student is None:
             print("Nothing to delete!!")
+            return False
         else:
             self.students.remove(student)
             print("Student remove sucessfully")
+            return True
 
     def  display_students(self):
         for student in self.students:

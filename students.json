@@ -1,23 +1,5 @@
 [
     {
-        "student_id": 10,
-        "name": "Test",
-        "email": "test@gmail.com",
-        "courses": [
-            "Python"
-        ],
-        "grades": {}
-    },
-    {
-        "student_id": 11,
-        "name": "suvam",
-        "email": "s@gmail.com",
-        "courses": [
-            "Python"
-        ],
-        "grades": {}
-    },
-    {
         "student_id": 2,
         "name": "ajvnds",
         "email": "shresthasuvam27@gmail.com",
