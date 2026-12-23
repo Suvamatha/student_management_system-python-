@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Student Management System</title>
+</head>
+<body>
+    <h1>Students</h1>
+
+    <h2>Register a student</h2>
+    <input id="student-id" placeholder="ID (number)">
+    <input id="name" placeholder="Name">
+    <input id="email" placeholder="Email">
+    <input id="course" placeholder="First course">
+    <button onclick="addStudent()">Register</button>
+
+    <h2>All students</h2>
+    <table border="1" cellpadding="8">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+            </tr>
+        </thead>
+        <tbody id="student-table"></tbody>
+    </table>
+
+    <script>
+        function loadStudents() {
+            fetch("/students")
+                .then(response => response.json())
+                .then(students => {
+                    const table = document.getElementById("student-table");
+                    table.innerHTML = "";
+                    for (const student of students) {
+                        table.innerHTML += "<tr><td>" + student.student_id + "</td><td>" + student.name + "</td><td>" + student.email + "</td></tr>";
+                    }
+                });
+        }
+
+                function addStudent() {
+            const student = {
+                student_id: Number(document.getElementById("student-id").value),
+                name: document.getElementById("name").value,
+                email: document.getElementById("email").value,
+                courses: [document.getElementById("course").value]
+            };
+
+            fetch("/students", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(student)
+            }).then(response => {
+                if (response.ok) {
+                    loadStudents();
+                } else {
+                    response.json().then(data => alert(data.error));
+                }
+            });
+        }
+
+        loadStudents();
+    </script>
+</body>
+</html>

@@ -14,10 +14,11 @@ class StudentService:
         for existing_student in self.students:
             if existing_student.student_id == student.student_id:
                 print("Student already exists")
-                return
+                return False
         self.students.append(student)
         print("Student registered sucessfully!!")
         print("--------------------")
+        return True
 
     def search_student(self, student_id):
         for existing_student in self.students:
